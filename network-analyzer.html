@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NetScan Pro — Network Analyzer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700;900&display=swap');
+
+  :root {
+    --bg: #050a0f;
+    --panel: #0a1420;
+    --border: #0d2840;
+    --accent: #00d4ff;
+    --accent2: #00ff88;
+    --accent3: #ff6b35;
+    --warn: #ffcc00;
+    --text: #c8e6f0;
+    --dim: #3a5a70;
+    --mono: 'Share Tech Mono', monospace;
+    --sans: 'Exo 2', sans-serif;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,212,255,0.015) 2px, rgba(0,212,255,0.015) 4px);
+    pointer-events:none; z-index:9999;
+  }
+
+  /* Animated grid bg */
+  .grid-bg {
+    position:fixed; inset:0; z-index:0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridPan 30s linear infinite;
+  }
+  @keyframes gridPan { 0%{transform:translateY(0)} 100%{transform:translateY(40px)} }
+
+  .wrapper { position:relative; z-index:1; }
+
+  /* HEADER */
+  header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 14px 28px;
+    background: linear-gradient(90deg, rgba(0,212,255,0.08), transparent);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(6px);
+  }
+  .logo {
+    font-family: var(--mono);
+    font-size: 1.3rem;
+    color: var(--accent);
+    letter-spacing: 4px;
+    text-shadow: 0 0 20px var(--accent);
+  }
+  .logo span { color: var(--accent2); }
+  .status-bar {
+    display:flex; gap:20px; align-items:center;
+    font-family: var(--mono); font-size: 0.72rem; color: var(--dim);
+  }
+  .status-dot {
+    width:8px; height:8px; border-radius:50%;
+    background: var(--accent2);
+    box-shadow: 0 0 8px var(--accent2);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse {0%,100%{opacity:1} 50%{opacity:0.3}}
+
+  /* MAIN LAYOUT */
+  .main { display:grid; grid-template-columns:260px 1fr; min-height:calc(100vh - 57px); }
+
+  /* SIDEBAR */
+  .sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+    display:flex; flex-direction:column; gap:4px;
+  }
+  .sidebar-label {
+    font-family: var(--mono); font-size:0.65rem; color: var(--dim);
+    padding: 12px 20px 4px;
+    letter-spacing: 3px; text-transform:uppercase;
+  }
+  .nav-item {
+    display:flex; align-items:center; gap:12px;
+    padding: 10px 20px; cursor:pointer;
+    font-size: 0.88rem; font-weight:400; color: var(--dim);
+    border-left: 3px solid transparent;
+    transition: all 0.2s;
+  }
+  .nav-item:hover, .nav-item.active {
+    color: var(--accent); background: rgba(0,212,255,0.06);
+    border-left-color: var(--accent);
+  }
+  .nav-item .icon { font-size:1rem; width:18px; text-align:center; }
+  .nav-badge {
+    margin-left:auto; background: var(--accent3);
+    color: #fff; font-size:0.62rem; font-family:var(--mono);
+    padding: 2px 7px; border-radius:10px;
+  }
+
+  /* CONTENT */
+  .content { padding: 24px; display:flex; flex-direction:column; gap:20px; }
+
+  /* SCAN BAR */
+  .scan-bar {
+    display:flex; gap:12px; align-items:center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 20px;
+  }
+  .scan-bar label { font-family:var(--mono); font-size:0.75rem; color:var(--dim); white-space:nowrap; }
+  .scan-input {
+    flex:1; background: rgba(0,212,255,0.05);
+    border: 1px solid var(--dim);
+    border-radius:4px; padding: 8px 14px;
+    color: var(--accent); font-family:var(--mono); font-size:0.85rem;
+    outline:none;
+    transition: border-color 0.2s;
+  }
+  .scan-input:focus { border-color: var(--accent); box-shadow: 0 0 12px rgba(0,212,255,0.2); }
+  .scan-input::placeholder { color: var(--dim); }
+  .scan-select {
+    background: rgba(0,212,255,0.05);
+    border: 1px solid var(--dim);
+    border-radius:4px; padding: 8px 12px;
+    color: var(--text); font-family:var(--mono); font-size:0.8rem;
+    outline:none; cursor:pointer;
+  }
+  .btn {
+    padding: 9px 22px; border:none; border-radius:4px; cursor:pointer;
+    font-family:var(--mono); font-size:0.82rem; font-weight:600; letter-spacing:1px;
+    transition: all 0.2s;
+  }
+  .btn-primary {
+    background: var(--accent); color: var(--bg);
+    box-shadow: 0 0 16px rgba(0,212,255,0.4);
+  }
+  .btn-primary:hover { box-shadow: 0 0 28px rgba(0,212,255,0.7); transform:translateY(-1px); }
+  .btn-primary.scanning { background: var(--warn); animation: scanPulse 0.8s ease infinite; }
+  @keyframes scanPulse {0%,100%{box-shadow:0 0 16px rgba(255,204,0,0.4)} 50%{box-shadow:0 0 32px rgba(255,204,0,0.9)}}
+  .btn-ghost {
+    background: transparent; color: var(--dim);
+    border: 1px solid var(--dim);
+  }
+  .btn-ghost:hover { color:var(--accent); border-color:var(--accent); }
+
+  /* STATS ROW */
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+  .stat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius:6px; padding:18px 20px;
+    position:relative; overflow:hidden;
+  }
+  .stat-card::after {
+    content:''; position:absolute; bottom:0; left:0; right:0;
+    height:2px;
+  }
+  .stat-card.blue::after { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .stat-card.green::after { background: var(--accent2); box-shadow: 0 0 10px var(--accent2); }
+  .stat-card.orange::after { background: var(--accent3); box-shadow: 0 0 10px var(--accent3); }
+  .stat-card.yellow::after { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+  .stat-label { font-size:0.7rem; color:var(--dim); letter-spacing:2px; text-transform:uppercase; font-family:var(--mono); }
+  .stat-val {
+    font-size:2.2rem; font-weight:900; margin-top:6px; font-family:var(--mono);
+    counter-increment: none;
+  }
+  .stat-val.blue { color:var(--accent); text-shadow: 0 0 20px rgba(0,212,255,0.5); }
+  .stat-val.green { color:var(--accent2); text-shadow: 0 0 20px rgba(0,255,136,0.5); }
+  .stat-val.orange { color:var(--accent3); text-shadow: 0 0 20px rgba(255,107,53,0.5); }
+  .stat-val.yellow { color:var(--warn); text-shadow: 0 0 20px rgba(255,204,0,0.5); }
+  .stat-sub { font-size:0.72rem; color:var(--dim); margin-top:4px; }
+
+  /* TWO PANEL GRID */
+  .panels { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+
+  /* PANEL */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius:6px; overflow:hidden;
+  }
+  .panel-hd {
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 12px 18px;
+    background: rgba(0,212,255,0.04);
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-title {
+    font-family:var(--mono); font-size:0.75rem; letter-spacing:2px;
+    color:var(--accent); text-transform:uppercase;
+  }
+  .panel-body { padding: 16px 18px; }
+
+  /* HOST TABLE */
+  .host-table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:0.77rem; }
+  .host-table th {
+    text-align:left; color:var(--dim); padding:6px 8px;
+    border-bottom: 1px solid var(--border); letter-spacing:1px;
+    font-size:0.68rem; text-transform:uppercase;
+  }
+  .host-table td { padding:8px 8px; border-bottom:1px solid rgba(13,40,64,0.6); }
+  .host-table tr:last-child td { border-bottom:none; }
+  .host-table tr:hover td { background: rgba(0,212,255,0.04); }
+  .status-up { color:var(--accent2); }
+  .status-down { color:var(--accent3); }
+  .status-warn { color:var(--warn); }
+
+  /* PORT LIST */
+  .port-list { display:flex; flex-direction:column; gap:8px; }
+  .port-item {
+    display:flex; align-items:center; gap:10px;
+    padding:8px 12px;
+    background: rgba(0,0,0,0.2);
+    border-radius:4px; border: 1px solid transparent;
+    transition: border-color 0.2s;
+  }
+  .port-item:hover { border-color: var(--border); }
+  .port-num {
+    font-family:var(--mono); font-size:0.8rem; color:var(--accent);
+    width:50px; text-align:right;
+  }
+  .port-svc { flex:1; font-size:0.82rem; color:var(--text); }
+  .port-state {
+    font-family:var(--mono); font-size:0.7rem; padding:2px 10px;
+    border-radius:3px;
+  }
+  .port-open { background: rgba(0,255,136,0.12); color:var(--accent2); border:1px solid rgba(0,255,136,0.25); }
+  .port-closed { background: rgba(255,107,53,0.1); color:var(--accent3); border:1px solid rgba(255,107,53,0.2); }
+  .port-filter { background: rgba(255,204,0,0.1); color:var(--warn); border:1px solid rgba(255,204,0,0.2); }
+
+  /* TRAFFIC GRAPH */
+  .graph-area { position:relative; height:140px; margin:4px 0; }
+  canvas.traffic { width:100%!important; height:140px!important; }
+
+  /* LOG */
+  .log-panel { background: var(--panel); border:1px solid var(--border); border-radius:6px; overflow:hidden; }
+  .log-body {
+    height:140px; overflow-y:auto; padding:12px 16px;
+    font-family:var(--mono); font-size:0.72rem; line-height:1.9;
+  }
+  .log-body::-webkit-scrollbar { width:4px; }
+  .log-body::-webkit-scrollbar-track { background:transparent; }
+  .log-body::-webkit-scrollbar-thumb { background:var(--dim); border-radius:2px; }
+  .log-line { display:flex; gap:12px; }
+  .log-time { color:var(--dim); flex-shrink:0; }
+  .log-info { color:var(--accent); }
+  .log-warn { color:var(--warn); }
+  .log-err { color:var(--accent3); }
+  .log-ok { color:var(--accent2); }
+
+  /* TOPOLOGY */
+  .topo-area { position:relative; height:220px; }
+  svg.topo { width:100%; height:100%; }
+
+  /* Ping bar */
+  .ping-bars { display:flex; align-items:flex-end; gap:3px; height:60px; padding: 0 4px; }
+  .ping-bar {
+    flex:1; background: var(--accent);
+    border-radius:2px 2px 0 0;
+    opacity:0.75;
+    transition: height 0.3s ease;
+  }
+
+  /* Bottom actions */
+  .action-row { display:flex; gap:12px; justify-content:flex-end; }
+
+  /* Animate in */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+  .content > * { animation: fadeUp 0.5s ease both; }
+  .content > *:nth-child(1){animation-delay:0.05s}
+  .content > *:nth-child(2){animation-delay:0.1s}
+  .content > *:nth-child(3){animation-delay:0.15s}
+  .content > *:nth-child(4){animation-delay:0.2s}
+  .content > *:nth-child(5){animation-delay:0.25s}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="wrapper">
+
+<header>
+  <div class="logo">NET<span>SCAN</span> PRO</div>
+  <div class="status-bar">
+    <div class="status-dot"></div>
+    <span>LIVE MONITORING</span>
+    <span style="color:var(--accent);font-family:var(--mono)" id="clock"></span>
+    <span>v2.4.1</span>
+  </div>
+</header>
+
+<div class="main">
+  <nav class="sidebar">
+    <div class="sidebar-label">Navigation</div>
+    <div class="nav-item active" onclick="setNav(this)"><span class="icon">◈</span> Dashboard</div>
+    <div class="nav-item" onclick="setNav(this)"><span class="icon">⬡</span> Host Discovery</div>
+    <div class="nav-item" onclick="setNav(this)"><span class="icon">⊞</span> Port Scanner <span class="nav-badge">3</span></div>
+    <div class="nav-item" onclick="setNav(this)"><span class="icon">↯</span> Packet Sniffer</div>
+    <div class="nav-item" onclick="setNav(this)"><span class="icon">⌖</span> Traceroute</div>
+
+    <div class="sidebar-label" style="margin-top:12px">Analysis</div>
+    <div class="nav-item" onclick="setNav(this)"><span class="icon">◎</span> Bandwidth Monitor</div>
+    <div class="nav-item" onclick="setNav(this)"><span class="icon">⊟</span> DNS Lookup</div>
+    <div class="nav-item" onclick="setNav(this)"><span class="icon">△</span> Alerts <span class="nav-badge" style="background:var(--warn);color:#000">7</span></div>
+
+    <div class="sidebar-label" style="margin-top:12px">Config</div>
+    <div class="nav-item" onclick="setNav(this)"><span class="icon">⚙</span> Settings</div>
+    <div class="nav-item" onclick="setNav(this)"><span class="icon">⬡</span> Reports</div>
+  </nav>
+
+  <div class="content">
+
+    <!-- SCAN BAR -->
+    <div class="scan-bar">
+      <label>TARGET ›</label>
+      <input class="scan-input" id="targetInput" type="text" placeholder="192.168.1.0/24 or hostname.local" value="192.168.1.0/24">
+      <select class="scan-select" id="scanType">
+        <option>SYN Scan</option>
+        <option>UDP Scan</option>
+        <option>ICMP Ping</option>
+        <option>OS Detection</option>
+        <option>Service Version</option>
+      </select>
+      <select class="scan-select">
+        <option>Fast (T4)</option>
+        <option>Normal (T3)</option>
+        <option>Aggressive (T5)</option>
+      </select>
+      <button class="btn btn-primary" id="scanBtn" onclick="toggleScan()">▶ SCAN</button>
+      <button class="btn btn-ghost" onclick="clearResults()">✕ CLEAR</button>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats">
+      <div class="stat-card blue">
+        <div class="stat-label">Hosts Found</div>
+        <div class="stat-val blue" id="hostCount">0</div>
+        <div class="stat-sub">on 192.168.1.0/24</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-label">Open Ports</div>
+        <div class="stat-val green" id="portCount">0</div>
+        <div class="stat-sub">across all hosts</div>
+      </div>
+      <div class="stat-card orange">
+        <div class="stat-label">Vulnerabilities</div>
+        <div class="stat-val orange" id="vulnCount">0</div>
+        <div class="stat-sub">detected</div>
+      </div>
+      <div class="stat-card yellow">
+        <div class="stat-label">Avg Latency</div>
+        <div class="stat-val yellow" id="latency">--</div>
+        <div class="stat-sub">milliseconds</div>
+      </div>
+    </div>
+
+    <!-- PANELS ROW 1 -->
+    <div class="panels">
+      <!-- HOST TABLE -->
+      <div class="panel">
+        <div class="panel-hd">
+          <div class="panel-title">▸ Active Hosts</div>
+          <div style="font-family:var(--mono);font-size:0.68rem;color:var(--dim)" id="hostSub">Scanning...</div>
+        </div>
+        <div class="panel-body" style="padding:0">
+          <table class="host-table">
+            <thead><tr>
+              <th>IP Address</th><th>Hostname</th><th>MAC</th><th>OS</th><th>Status</th>
+            </tr></thead>
+            <tbody id="hostTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PORT SCAN -->
+      <div class="panel">
+        <div class="panel-hd">
+          <div class="panel-title">▸ Port Scan Results</div>
+          <div style="font-family:var(--mono);font-size:0.68rem;color:var(--dim)">192.168.1.1</div>
+        </div>
+        <div class="panel-body">
+          <div class="port-list" id="portList">
+            <div style="color:var(--dim);font-family:var(--mono);font-size:0.78rem;text-align:center;padding:30px 0">
+              Run a scan to see port results
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANELS ROW 2 -->
+    <div class="panels">
+      <!-- TRAFFIC -->
+      <div class="panel">
+        <div class="panel-hd">
+          <div class="panel-title">▸ Network Traffic</div>
+          <div style="font-family:var(--mono);font-size:0.68rem;color:var(--accent2)" id="bwLabel">0 KB/s</div>
+        </div>
+        <div class="panel-body">
+          <canvas class="traffic" id="trafficCanvas"></canvas>
+          <div style="display:flex;gap:18px;margin-top:10px;font-family:var(--mono);font-size:0.7rem">
+            <span style="color:var(--accent)">⬤ Inbound</span>
+            <span style="color:var(--accent2)">⬤ Outbound</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PING LATENCY -->
+      <div class="panel">
+        <div class="panel-hd">
+          <div class="panel-title">▸ Ping Latency Monitor</div>
+          <div style="font-family:var(--mono);font-size:0.68rem;color:var(--dim)" id="pingHost">8.8.8.8</div>
+        </div>
+        <div class="panel-body">
+          <div style="font-family:var(--mono);font-size:0.7rem;color:var(--dim);margin-bottom:10px">
+            Response time (ms) — last 30 pings
+          </div>
+          <div class="ping-bars" id="pingBars"></div>
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.68rem;color:var(--dim);margin-top:8px">
+            <span id="pingMin">Min: --ms</span>
+            <span id="pingAvg">Avg: --ms</span>
+            <span id="pingMax">Max: --ms</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOG -->
+    <div class="log-panel">
+      <div class="panel-hd">
+        <div class="panel-title">▸ Live Console</div>
+        <button class="btn btn-ghost" style="padding:4px 12px;font-size:0.68rem" onclick="clearLog()">CLEAR</button>
+      </div>
+      <div class="log-body" id="logBody"></div>
+    </div>
+
+  </div>
+</div>
+
+</div>
+
+<script>
+// ——— CLOCK ———
+function updateClock(){
+  const d=new Date();
+  document.getElementById('clock').textContent=
+    d.toTimeString().slice(0,8)+' UTC';
+}
+setInterval(updateClock,1000); updateClock();
+
+// ——— NAV ———
+function setNav(el){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ——— SCAN STATE ———
+let scanning=false, scanTimer=null;
+
+const HOSTS=[
+  {ip:'192.168.1.1', host:'gateway.local', mac:'A4:C3:F0:12:34:56', os:'RouterOS', status:'up'},
+  {ip:'192.168.1.5', host:'desktop-PC.local', mac:'BC:EE:7B:AB:CD:EF', os:'Windows 11', status:'up'},
+  {ip:'192.168.1.10', host:'raspberrypi.local', mac:'DC:A6:32:11:22:33', os:'Linux 5.15', status:'up'},
+  {ip:'192.168.1.15', host:'android-phone', mac:'F8:1A:67:44:55:66', os:'Android 13', status:'up'},
+  {ip:'192.168.1.20', host:'printer.local', mac:'00:1B:A9:77:88:99', os:'Embedded', status:'warn'},
+  {ip:'192.168.1.25', host:'unknown-device', mac:'3C:52:82:AA:BB:CC', os:'Unknown', status:'down'},
+];
+
+const PORTS=[
+  {num:22, svc:'SSH / OpenSSH 8.9', state:'open'},
+  {num:80, svc:'HTTP / nginx 1.24', state:'open'},
+  {num:443, svc:'HTTPS / TLS 1.3', state:'open'},
+  {num:3306, svc:'MySQL 8.0', state:'open'},
+  {num:8080, svc:'HTTP-Alt', state:'filter'},
+  {num:23, svc:'Telnet', state:'closed'},
+  {num:21, svc:'FTP', state:'closed'},
+  {num:3389, svc:'RDP', state:'filter'},
+];
+
+const LOG_MSGS=[
+  {cls:'log-info', txt:'Starting SYN scan on 192.168.1.0/24 (256 hosts)'},
+  {cls:'log-info', txt:'Initiating ARP Ping on 256 hosts (255.255.255.0)'},
+  {cls:'log-ok', txt:'Host 192.168.1.1 is up (0.00085s latency)'},
+  {cls:'log-ok', txt:'Host 192.168.1.5 is up (0.00221s latency)'},
+  {cls:'log-ok', txt:'Host 192.168.1.10 is up (0.00344s latency)'},
+  {cls:'log-warn', txt:'Host 192.168.1.20 — unusual TTL detected (possible firewall)'},
+  {cls:'log-ok', txt:'Open port 22/tcp on 192.168.1.1 (SSH)'},
+  {cls:'log-ok', txt:'Open port 80/tcp on 192.168.1.1 (HTTP)'},
+  {cls:'log-ok', txt:'Open port 443/tcp on 192.168.1.1 (HTTPS)'},
+  {cls:'log-warn', txt:'Possible vulnerability: MySQL 8.0 exposed on port 3306'},
+  {cls:'log-err', txt:'Unknown device detected: 3C:52:82:AA:BB:CC — flagged for review'},
+  {cls:'log-ok', txt:'Scan complete. 6 hosts, 4 open ports, 1 warning'},
+];
+
+function toggleScan(){
+  if(scanning){ stopScan(); return; }
+  startScan();
+}
+
+function startScan(){
+  scanning=true;
+  const btn=document.getElementById('scanBtn');
+  btn.textContent='■ STOP'; btn.classList.add('scanning');
+  clearResults(); addLog('log-info','Scan initiated on '+document.getElementById('targetInput').value);
+
+  let step=0;
+  scanTimer=setInterval(()=>{
+    if(step<LOG_MSGS.length){
+      const m=LOG_MSGS[step]; addLog(m.cls, m.txt); step++;
+      // reveal hosts progressively
+      if(step<=6) revealHost(step-1);
+      // update stats
+      const h=Math.min(step,6), p=step>6?Math.min(step-6,4):0;
+      animCount('hostCount', h);
+      animCount('portCount', p*2);
+      animCount('vulnCount', step>9?1:0);
+      document.getElementById('latency').textContent=(Math.random()*3+0.5).toFixed(1)+'ms';
+      if(step>6) revealPorts(step-7);
+    } else {
+      stopScan();
+    }
+  }, 800);
+}
+
+function stopScan(){
+  scanning=false;
+  clearInterval(scanTimer);
+  const btn=document.getElementById('scanBtn');
+  btn.textContent='▶ SCAN'; btn.classList.remove('scanning');
+  document.getElementById('hostSub').textContent='6 hosts found';
+  animCount('hostCount',6); animCount('portCount',8); animCount('vulnCount',1);
+  document.getElementById('latency').textContent='1.2ms';
+  renderAllHosts(); renderAllPorts();
+}
+
+function clearResults(){
+  document.getElementById('hostTable').innerHTML='';
+  document.getElementById('portList').innerHTML='<div style="color:var(--dim);font-family:var(--mono);font-size:0.78rem;text-align:center;padding:30px 0">Run a scan to see port results</div>';
+  animCount('hostCount',0); animCount('portCount',0); animCount('vulnCount',0);
+  document.getElementById('latency').textContent='--';
+  document.getElementById('hostSub').textContent='Scanning...';
+}
+
+function revealHost(i){
+  if(i>=HOSTS.length) return;
+  const h=HOSTS[i];
+  const tbody=document.getElementById('hostTable');
+  const cls=h.status==='up'?'status-up':h.status==='warn'?'status-warn':'status-down';
+  const dot=h.status==='up'?'●':h.status==='warn'?'◈':'○';
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td style="color:var(--accent)">${h.ip}</td><td>${h.host}</td><td style="color:var(--dim)">${h.mac}</td><td>${h.os}</td><td class="${cls}">${dot} ${h.status.toUpperCase()}</td>`;
+  tbody.appendChild(tr);
+}
+function renderAllHosts(){
+  document.getElementById('hostTable').innerHTML='';
+  HOSTS.forEach((_,i)=>revealHost(i));
+}
+function revealPorts(i){
+  if(i>=PORTS.length) return;
+  const p=PORTS[i];
+  const list=document.getElementById('portList');
+  if(list.children.length===1 && list.children[0].tagName!=='DIV'.toUpperCase()) return;
+  if(list.querySelector('div[style*="center"]')) list.innerHTML='';
+  const cls=p.state==='open'?'port-open':p.state==='closed'?'port-closed':'port-filter';
+  const div=document.createElement('div');
+  div.className='port-item';
+  div.innerHTML=`<span class="port-num">${p.num}</span><span class="port-svc">${p.svc}</span><span class="port-state ${cls}">${p.state}</span>`;
+  list.appendChild(div);
+}
+function renderAllPorts(){
+  document.getElementById('portList').innerHTML='';
+  PORTS.forEach((_,i)=>revealPorts(i));
+}
+
+function animCount(id, target){
+  const el=document.getElementById(id);
+  const cur=parseInt(el.textContent)||0;
+  const diff=target-cur; const steps=12;
+  let s=0;
+  const t=setInterval(()=>{
+    s++; el.textContent=Math.round(cur+diff*(s/steps));
+    if(s>=steps){clearInterval(t);el.textContent=target;}
+  },30);
+}
+
+// ——— LOG ———
+function addLog(cls, txt){
+  const body=document.getElementById('logBody');
+  const d=new Date();
+  const time=d.toTimeString().slice(0,8);
+  const line=document.createElement('div');
+  line.className='log-line';
+  line.innerHTML=`<span class="log-time">[${time}]</span><span class="${cls}">${txt}</span>`;
+  body.appendChild(line);
+  body.scrollTop=body.scrollHeight;
+}
+function clearLog(){ document.getElementById('logBody').innerHTML=''; }
+
+// ——— TRAFFIC CANVAS ———
+const canvas=document.getElementById('trafficCanvas');
+const ctx=canvas.getContext('2d');
+let inData=[], outData=[];
+for(let i=0;i<60;i++){ inData.push(Math.random()*60+10); outData.push(Math.random()*40+5); }
+
+function drawTraffic(){
+  canvas.width=canvas.offsetWidth; canvas.height=140;
+  const w=canvas.width, h=canvas.height;
+  ctx.clearRect(0,0,w,h);
+  // grid
+  ctx.strokeStyle='rgba(0,212,255,0.06)'; ctx.lineWidth=1;
+  for(let y=0;y<=h;y+=h/4){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+
+  function drawLine(data, color){
+    const max=Math.max(...data,1);
+    ctx.beginPath();
+    data.forEach((v,i)=>{
+      const x=i*(w/(data.length-1)), y=h-4-(v/max)*(h-12);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    });
+    ctx.strokeStyle=color; ctx.lineWidth=2; ctx.stroke();
+    // fill
+    ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.closePath();
+    ctx.fillStyle=color.replace(')',',0.08)').replace('rgb','rgba'); ctx.fill();
+  }
+  drawLine(inData,'rgb(0,212,255)');
+  drawLine(outData,'rgb(0,255,136)');
+
+  // bw
+  const bw=(inData[inData.length-1]+outData[outData.length-1]).toFixed(1);
+  document.getElementById('bwLabel').textContent=bw+' KB/s';
+}
+
+setInterval(()=>{
+  inData.push(Math.random()*80+5); inData.shift();
+  outData.push(Math.random()*50+5); outData.shift();
+  drawTraffic();
+},500);
+drawTraffic();
+
+// ——— PING BARS ———
+const pingBarsEl=document.getElementById('pingBars');
+let pingData=[];
+function initPingBars(){
+  pingBarsEl.innerHTML='';
+  for(let i=0;i<30;i++){
+    const b=document.createElement('div');
+    b.className='ping-bar';
+    b.style.height='10px';
+    pingBarsEl.appendChild(b);
+    pingData.push(10);
+  }
+}
+initPingBars();
+setInterval(()=>{
+  const val=Math.random()*60+5;
+  pingData.push(val); pingData.shift();
+  const max=Math.max(...pingData);
+  const bars=pingBarsEl.children;
+  pingData.forEach((v,i)=>{
+    bars[i].style.height=((v/max)*55+5)+'px';
+    bars[i].style.background=v>50?'var(--accent3)':v>30?'var(--warn)':'var(--accent)';
+  });
+  const mn=Math.min(...pingData), mx=Math.max(...pingData), avg=pingData.reduce((a,b)=>a+b)/pingData.length;
+  document.getElementById('pingMin').textContent='Min: '+mn.toFixed(1)+'ms';
+  document.getElementById('pingAvg').textContent='Avg: '+avg.toFixed(1)+'ms';
+  document.getElementById('pingMax').textContent='Max: '+mx.toFixed(1)+'ms';
+  document.getElementById('latency').textContent=avg.toFixed(1)+'ms';
+},600);
+
+// Initial log messages
+addLog('log-info','NetScan Pro initialized');
+addLog('log-ok','Network interface eth0 detected (192.168.1.100)');
+addLog('log-info','Ready. Enter target and click SCAN.');
+</script>
+</body>
+</html>

@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HackForge — Ethical Hacking Toolkit</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Rajdhani:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #06040d;
+    --panel: #0c0916;
+    --border: #1a0d35;
+    --accent: #b14fff;
+    --accent2: #ff3c6e;
+    --accent3: #ffda00;
+    --green: #39ff6e;
+    --cyan: #00e5ff;
+    --text: #d0c0e8;
+    --dim: #4a3870;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Rajdhani', sans-serif;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:var(--sans); min-height:100vh; overflow-x:hidden; }
+
+  /* Particle bg */
+  #particles { position:fixed; inset:0; z-index:0; pointer-events:none; }
+
+  /* Purple noise bg */
+  body::before {
+    content:'';
+    position:fixed; inset:0; z-index:0;
+    background: radial-gradient(ellipse at 20% 20%, rgba(177,79,255,0.07) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 80%, rgba(255,60,110,0.05) 0%, transparent 60%);
+    pointer-events:none;
+  }
+
+  /* Scan line */
+  body::after {
+    content:'';
+    position:fixed; inset:0; z-index:9999; pointer-events:none;
+    background: repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(177,79,255,0.012) 3px,rgba(177,79,255,0.012) 4px);
+  }
+
+  .wrapper { position:relative; z-index:1; }
+
+  /* ——— HEADER ——— */
+  header {
+    padding:14px 28px;
+    display:flex; align-items:center; justify-content:space-between;
+    background: rgba(12,9,22,0.9);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+  }
+  .logo { font-family:var(--mono); font-size:1.2rem; letter-spacing:3px; }
+  .logo .hack { color:var(--accent); text-shadow:0 0 25px var(--accent); }
+  .logo .forge { color:var(--accent2); text-shadow:0 0 25px var(--accent2); }
+  .logo .ver { color:var(--dim); font-size:0.7rem; margin-left:8px; }
+  .header-tags { display:flex; gap:10px; }
+  .tag {
+    font-family:var(--mono); font-size:0.65rem; padding:4px 10px;
+    border-radius:3px; letter-spacing:1px;
+  }
+  .tag-red { background:rgba(255,60,110,0.12); color:var(--accent2); border:1px solid rgba(255,60,110,0.25); }
+  .tag-purple { background:rgba(177,79,255,0.12); color:var(--accent); border:1px solid rgba(177,79,255,0.25); }
+  .tag-green { background:rgba(57,255,110,0.1); color:var(--green); border:1px solid rgba(57,255,110,0.2); }
+
+  /* ——— LAYOUT ——— */
+  .main { display:grid; grid-template-columns:220px 1fr; min-height:calc(100vh - 57px); }
+
+  /* ——— SIDEBAR ——— */
+  .sidebar { background:rgba(12,9,22,0.95); border-right:1px solid var(--border); padding:16px 0; }
+  .tool-group { margin-bottom:4px; }
+  .group-label {
+    font-family:var(--mono); font-size:0.6rem; color:var(--dim);
+    padding:10px 18px 4px; letter-spacing:3px;
+  }
+  .tool-btn {
+    display:flex; align-items:center; gap:10px;
+    padding:9px 18px; cursor:pointer;
+    font-size:0.88rem; font-weight:500; color:var(--dim);
+    border-left:3px solid transparent;
+    transition:all 0.18s; border-radius:0 4px 4px 0;
+  }
+  .tool-btn:hover,.tool-btn.active {
+    color:var(--accent); background:rgba(177,79,255,0.08);
+    border-left-color:var(--accent);
+  }
+  .tool-btn .ico { font-size:0.9rem; width:16px; }
+  .tbadge {
+    margin-left:auto; font-family:var(--mono); font-size:0.6rem;
+    padding:1px 7px; border-radius:2px;
+    background:rgba(255,60,110,0.15); color:var(--accent2);
+  }
+
+  /* ——— CONTENT ——— */
+  .content { display:grid; grid-template-rows:auto 1fr; gap:0; }
+
+  /* ——— TAB BAR ——— */
+  .tab-bar {
+    display:flex; gap:0;
+    background:rgba(12,9,22,0.9);
+    border-bottom:1px solid var(--border);
+    overflow-x:auto;
+  }
+  .tab {
+    padding:12px 22px; cursor:pointer;
+    font-family:var(--mono); font-size:0.72rem; letter-spacing:1px;
+    color:var(--dim); border-bottom:2px solid transparent;
+    white-space:nowrap; transition:all 0.18s;
+  }
+  .tab.active { color:var(--accent); border-bottom-color:var(--accent); background:rgba(177,79,255,0.06); }
+  .tab:hover:not(.active) { color:var(--text); }
+
+  /* ——— PANELS ——— */
+  .panels-area { padding:22px; display:flex; flex-direction:column; gap:18px; overflow-y:auto; }
+
+  .card {
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:8px; overflow:hidden;
+  }
+  .card-hd {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 18px;
+    background:linear-gradient(90deg,rgba(177,79,255,0.08),transparent);
+    border-bottom:1px solid var(--border);
+  }
+  .card-title { font-family:var(--mono); font-size:0.73rem; color:var(--accent); letter-spacing:2px; }
+  .card-body { padding:18px; }
+
+  /* Input row */
+  .input-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .h-input {
+    flex:1; min-width:180px;
+    background:rgba(177,79,255,0.05); border:1px solid var(--dim);
+    border-radius:4px; padding:9px 14px;
+    color:var(--accent); font-family:var(--mono); font-size:0.82rem; outline:none;
+    transition:border-color 0.2s;
+  }
+  .h-input:focus { border-color:var(--accent); box-shadow:0 0 14px rgba(177,79,255,0.25); }
+  .h-input::placeholder { color:var(--dim); }
+  .h-select {
+    background:rgba(177,79,255,0.05); border:1px solid var(--dim);
+    border-radius:4px; padding:9px 12px;
+    color:var(--text); font-family:var(--mono); font-size:0.78rem; outline:none; cursor:pointer;
+  }
+  .hbtn {
+    padding:9px 20px; border:none; border-radius:4px; cursor:pointer;
+    font-family:var(--mono); font-size:0.78rem; font-weight:600; letter-spacing:1px;
+    transition:all 0.2s;
+  }
+  .hbtn-p { background:var(--accent); color:#fff; box-shadow:0 0 14px rgba(177,79,255,0.4); }
+  .hbtn-p:hover { box-shadow:0 0 28px rgba(177,79,255,0.7); transform:translateY(-1px); }
+  .hbtn-r { background:var(--accent2); color:#fff; box-shadow:0 0 14px rgba(255,60,110,0.4); }
+  .hbtn-r:hover { box-shadow:0 0 28px rgba(255,60,110,0.6); }
+  .hbtn-g { background:transparent; border:1px solid var(--dim); color:var(--dim); }
+  .hbtn-g:hover { border-color:var(--green); color:var(--green); }
+
+  /* Terminal */
+  .terminal {
+    background:#010008; border:1px solid var(--border);
+    border-radius:6px; padding:14px 16px;
+    font-family:var(--mono); font-size:0.75rem; line-height:1.8;
+    height:180px; overflow-y:auto; position:relative;
+  }
+  .terminal::-webkit-scrollbar { width:4px; }
+  .terminal::-webkit-scrollbar-thumb { background:var(--dim); border-radius:2px; }
+  .t-prompt { color:var(--accent); }
+  .t-cmd { color:var(--text); }
+  .t-out { color:#666; }
+  .t-ok { color:var(--green); }
+  .t-warn { color:var(--accent3); }
+  .t-err { color:var(--accent2); }
+  .t-info { color:var(--cyan); }
+  .cursor { display:inline-block; width:8px; height:14px; background:var(--accent); animation:blink 1s step-end infinite; vertical-align:middle; }
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+  /* Two-col */
+  .two-col { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+
+  /* Vuln table */
+  .vuln-table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:0.74rem; }
+  .vuln-table th { text-align:left; color:var(--dim); padding:6px 10px; border-bottom:1px solid var(--border); font-size:0.65rem; letter-spacing:2px; }
+  .vuln-table td { padding:9px 10px; border-bottom:1px solid rgba(26,13,53,0.8); }
+  .vuln-table tr:hover td { background:rgba(177,79,255,0.04); }
+  .sev { font-size:0.65rem; padding:2px 9px; border-radius:2px; font-weight:600; letter-spacing:1px; }
+  .sev-crit { background:rgba(255,60,110,0.2); color:var(--accent2); }
+  .sev-high { background:rgba(255,218,0,0.15); color:var(--accent3); }
+  .sev-med { background:rgba(177,79,255,0.15); color:var(--accent); }
+  .sev-low { background:rgba(57,255,110,0.1); color:var(--green); }
+
+  /* Hash result */
+  .hash-result {
+    background:#010008; border:1px solid var(--border);
+    border-radius:4px; padding:12px 16px;
+    font-family:var(--mono); font-size:0.78rem;
+    word-break:break-all; min-height:48px;
+    color:var(--green);
+  }
+  .hash-label { font-family:var(--mono); font-size:0.65rem; color:var(--dim); margin-bottom:6px; letter-spacing:2px; }
+
+  /* Progress */
+  .progress-wrap { background:rgba(177,79,255,0.08); border-radius:4px; overflow:hidden; height:8px; }
+  .progress-bar { height:100%; border-radius:4px; transition:width 0.4s ease; }
+  .pb-p { background:linear-gradient(90deg,var(--accent),var(--accent2)); box-shadow:0 0 12px rgba(177,79,255,0.5); }
+  .pb-g { background:linear-gradient(90deg,var(--green),var(--cyan)); box-shadow:0 0 12px rgba(57,255,110,0.4); }
+
+  /* Checklist */
+  .checklist { display:flex; flex-direction:column; gap:8px; }
+  .check-item {
+    display:flex; align-items:center; gap:12px;
+    padding:9px 14px; border-radius:4px;
+    background:rgba(0,0,0,0.2); border:1px solid transparent;
+    font-size:0.86rem; transition:all 0.18s;
+  }
+  .check-item.done { border-color:rgba(57,255,110,0.15); }
+  .check-item.pending { border-color:rgba(177,79,255,0.1); }
+  .check-item.running { border-color:rgba(255,218,0,0.2); animation:runPulse 1s ease infinite; }
+  @keyframes runPulse{0%,100%{background:rgba(0,0,0,0.2)} 50%{background:rgba(255,218,0,0.04)}}
+  .check-icon { font-size:1rem; width:20px; text-align:center; }
+  .check-name { flex:1; }
+  .check-status { font-family:var(--mono); font-size:0.68rem; }
+  .s-done { color:var(--green); }
+  .s-run { color:var(--accent3); }
+  .s-pend { color:var(--dim); }
+
+  /* CVE badge */
+  .cve-badge {
+    font-family:var(--mono); font-size:0.65rem; padding:2px 8px;
+    background:rgba(255,60,110,0.1); color:var(--accent2);
+    border:1px solid rgba(255,60,110,0.2); border-radius:2px;
+  }
+
+  /* Stats mini */
+  .mini-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .mini-stat { text-align:center; padding:14px 10px; background:rgba(0,0,0,0.2); border-radius:6px; border:1px solid var(--border); }
+  .mini-val { font-family:var(--mono); font-size:1.6rem; font-weight:700; }
+  .mini-lbl { font-size:0.68rem; color:var(--dim); margin-top:4px; letter-spacing:1px; }
+
+  /* Animate in */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+  .panels-area > * { animation:fadeUp 0.4s ease both; }
+  .panels-area > *:nth-child(1){animation-delay:0.05s}
+  .panels-area > *:nth-child(2){animation-delay:0.12s}
+  .panels-area > *:nth-child(3){animation-delay:0.19s}
+  .panels-area > *:nth-child(4){animation-delay:0.26s}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<header>
+  <div class="logo">
+    <span class="hack">HACK</span><span class="forge">FORGE</span>
+    <span class="ver">v3.1 ETHICAL</span>
+  </div>
+  <div class="header-tags">
+    <span class="tag tag-green">⚡ AUTHORIZED USE ONLY</span>
+    <span class="tag tag-purple">◈ CTF READY</span>
+    <span class="tag tag-red">⚠ ETHICAL HACKING TOOLKIT</span>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="tool-group">
+      <div class="group-label">RECONNAISSANCE</div>
+      <div class="tool-btn active" onclick="setTool(this,'recon')"><span class="ico">◎</span> OSINT Collector</div>
+      <div class="tool-btn" onclick="setTool(this,'dns')"><span class="ico">⬡</span> DNS Enumeration</div>
+      <div class="tool-btn" onclick="setTool(this,'sub')"><span class="ico">↯</span> Subdomain Finder</div>
+    </div>
+    <div class="tool-group">
+      <div class="group-label">SCANNING</div>
+      <div class="tool-btn" onclick="setTool(this,'vuln')"><span class="ico">⊟</span> Vuln Scanner <span class="tbadge">HOT</span></div>
+      <div class="tool-btn" onclick="setTool(this,'web')"><span class="ico">◈</span> Web App Tester</div>
+      <div class="tool-btn" onclick="setTool(this,'ssl')"><span class="ico">🔒</span> SSL Analyzer</div>
+    </div>
+    <div class="tool-group">
+      <div class="group-label">EXPLOITATION</div>
+      <div class="tool-btn" onclick="setTool(this,'payload')"><span class="ico">⚡</span> Payload Generator</div>
+      <div class="tool-btn" onclick="setTool(this,'sqli')"><span class="ico">⌘</span> SQLi Tester</div>
+      <div class="tool-btn" onclick="setTool(this,'xss')"><span class="ico">✕</span> XSS Detector</div>
+    </div>
+    <div class="tool-group">
+      <div class="group-label">CRYPTO / FORENSICS</div>
+      <div class="tool-btn" onclick="setTool(this,'hash')"><span class="ico">⊞</span> Hash Cracker</div>
+      <div class="tool-btn" onclick="setTool(this,'encode')"><span class="ico">↺</span> Encoder/Decoder</div>
+      <div class="tool-btn" onclick="setTool(this,'report')"><span class="ico">▦</span> Report Generator</div>
+    </div>
+  </nav>
+
+  <!-- CONTENT -->
+  <div class="content">
+    <div class="tab-bar">
+      <div class="tab active" id="tab-recon">RECON</div>
+      <div class="tab" id="tab-vuln">VULN SCAN</div>
+      <div class="tab" id="tab-exploit">EXPLOIT</div>
+      <div class="tab" id="tab-crypto">CRYPTO</div>
+      <div class="tab" id="tab-report">REPORT</div>
+    </div>
+
+    <div class="panels-area" id="panelsArea">
+
+      <!-- === RECON PANEL === -->
+      <div class="card">
+        <div class="card-hd">
+          <div class="card-title">▸ OSINT TARGET RECONNAISSANCE</div>
+          <span style="font-family:var(--mono);font-size:0.65rem;color:var(--dim)">PASSIVE MODE</span>
+        </div>
+        <div class="card-body">
+          <div class="input-row" style="margin-bottom:14px">
+            <input class="h-input" id="reconTarget" placeholder="target.com or IP address" value="example.com">
+            <select class="h-select">
+              <option>Passive Recon</option>
+              <option>Active Recon</option>
+              <option>Full Footprint</option>
+            </select>
+            <button class="hbtn hbtn-p" onclick="runRecon()">▶ START RECON</button>
+            <button class="hbtn hbtn-g" onclick="clearTerminal('reconTerm')">CLEAR</button>
+          </div>
+          <div class="terminal" id="reconTerm">
+            <div><span class="t-prompt">hackforge@kali:~$</span> <span class="t-out"> waiting for target...</span></div>
+            <div><span class="cursor"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <!-- DNS ENUM -->
+        <div class="card">
+          <div class="card-hd"><div class="card-title">▸ DNS ENUMERATION</div></div>
+          <div class="card-body">
+            <div class="input-row" style="margin-bottom:12px">
+              <input class="h-input" id="dnsTarget" placeholder="domain.com" value="example.com">
+              <button class="hbtn hbtn-p" onclick="runDNS()">QUERY</button>
+            </div>
+            <div class="terminal" style="height:140px" id="dnsTerm">
+              <div><span class="t-prompt">$</span> <span class="t-out">dig any example.com +short</span></div>
+            </div>
+          </div>
+        </div>
+        <!-- MINI STATS -->
+        <div class="card">
+          <div class="card-hd"><div class="card-title">▸ SESSION STATS</div></div>
+          <div class="card-body">
+            <div class="mini-stats">
+              <div class="mini-stat">
+                <div class="mini-val" style="color:var(--accent)" id="scansRun">0</div>
+                <div class="mini-lbl">SCANS RUN</div>
+              </div>
+              <div class="mini-stat">
+                <div class="mini-val" style="color:var(--accent2)" id="vulnsFound">0</div>
+                <div class="mini-lbl">VULNS FOUND</div>
+              </div>
+              <div class="mini-stat">
+                <div class="mini-val" style="color:var(--green)" id="testsOK">0</div>
+                <div class="mini-lbl">TESTS PASSED</div>
+              </div>
+            </div>
+            <div style="margin-top:16px">
+              <div style="font-family:var(--mono);font-size:0.65rem;color:var(--dim);margin-bottom:6px;letter-spacing:2px">RISK SCORE</div>
+              <div class="progress-wrap"><div class="progress-bar pb-p" id="riskBar" style="width:0%"></div></div>
+              <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.65rem;color:var(--dim);margin-top:4px">
+                <span>LOW</span><span id="riskVal">0%</span><span>CRITICAL</span>
+              </div>
+            </div>
+            <div style="margin-top:12px">
+              <div style="font-family:var(--mono);font-size:0.65rem;color:var(--dim);margin-bottom:6px;letter-spacing:2px">COVERAGE</div>
+              <div class="progress-wrap"><div class="progress-bar pb-g" id="covBar" style="width:0%"></div></div>
+              <div style="text-align:right;font-family:var(--mono);font-size:0.65rem;color:var(--dim);margin-top:4px" id="covVal">0%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VULN SCANNER -->
+      <div class="card">
+        <div class="card-hd">
+          <div class="card-title">▸ VULNERABILITY SCANNER</div>
+          <button class="hbtn hbtn-r" style="padding:5px 14px;font-size:0.7rem" onclick="runVulnScan()">⚡ SCAN NOW</button>
+        </div>
+        <div class="card-body">
+          <table class="vuln-table">
+            <thead><tr><th>CVE ID</th><th>Description</th><th>Severity</th><th>CVSS</th><th>Status</th></tr></thead>
+            <tbody id="vulnTableBody">
+              <tr><td colspan="5" style="text-align:center;color:var(--dim);padding:20px;font-family:var(--mono);font-size:0.75rem">Click SCAN NOW to detect vulnerabilities</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PENTEST CHECKLIST + HASH -->
+      <div class="two-col">
+        <div class="card">
+          <div class="card-hd"><div class="card-title">▸ PENTEST CHECKLIST</div></div>
+          <div class="card-body">
+            <div class="checklist" id="checklist">
+              <div class="check-item done"><span class="check-icon">✓</span><span class="check-name">Information Gathering</span><span class="check-status s-done">DONE</span></div>
+              <div class="check-item done"><span class="check-icon">✓</span><span class="check-name">Network Scanning</span><span class="check-status s-done">DONE</span></div>
+              <div class="check-item running"><span class="check-icon">⟳</span><span class="check-name">Vulnerability Assessment</span><span class="check-status s-run">RUNNING</span></div>
+              <div class="check-item pending"><span class="check-icon">○</span><span class="check-name">Exploitation</span><span class="check-status s-pend">PENDING</span></div>
+              <div class="check-item pending"><span class="check-icon">○</span><span class="check-name">Post-Exploitation</span><span class="check-status s-pend">PENDING</span></div>
+              <div class="check-item pending"><span class="check-icon">○</span><span class="check-name">Reporting</span><span class="check-status s-pend">PENDING</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd"><div class="card-title">▸ HASH TOOLKIT</div></div>
+          <div class="card-body">
+            <div class="input-row" style="margin-bottom:12px">
+              <input class="h-input" id="hashInput" placeholder="Text or hash to process..." value="password123">
+              <select class="h-select" id="hashType">
+                <option>MD5</option>
+                <option>SHA-1</option>
+                <option>SHA-256</option>
+                <option>SHA-512</option>
+                <option>Base64 Encode</option>
+                <option>Base64 Decode</option>
+                <option>URL Encode</option>
+              </select>
+            </div>
+            <button class="hbtn hbtn-p" style="margin-bottom:12px;width:100%" onclick="processHash()">PROCESS</button>
+            <div class="hash-label">OUTPUT</div>
+            <div class="hash-result" id="hashResult">—</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /panels-area -->
+  </div>
+</div>
+
+</div>
+
+<script>
+// ——— NAV ———
+function setTool(el,tool){
+  document.querySelectorAll('.tool-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ——— TERMINAL HELPERS ———
+function termLine(id, cls, txt, delay){
+  setTimeout(()=>{
+    const t=document.getElementById(id);
+    // remove cursor if exists
+    const cur=t.querySelector('.cursor');
+    if(cur) cur.parentElement.remove();
+    const d=document.createElement('div');
+    d.innerHTML=`<span class="${cls}">${txt}</span>`;
+    t.appendChild(d);
+    // add cursor
+    const cd=document.createElement('div');
+    cd.innerHTML='<span class="cursor"></span>';
+    t.appendChild(cd);
+    t.scrollTop=t.scrollHeight;
+  }, delay);
+}
+function clearTerminal(id){
+  document.getElementById(id).innerHTML='<div><span class="cursor"></span></div>';
+}
+
+// ——— RECON ———
+let scans=0, vulns=0, tests=0;
+function runRecon(){
+  const target=document.getElementById('reconTarget').value||'example.com';
+  clearTerminal('reconTerm');
+  scans++;
+  updateStats();
+  const lines=[
+    {cls:'t-prompt', txt:`hackforge@kali:~$ recon-ng --target ${target}`},
+    {cls:'t-out', txt:'[*] Initializing OSINT modules...'},
+    {cls:'t-info', txt:`[+] Whois lookup: ${target}`},
+    {cls:'t-ok', txt:'[+] Registrar: GoDaddy, Inc.'},
+    {cls:'t-ok', txt:'[+] Created: 2002-03-14 | Expires: 2026-03-14'},
+    {cls:'t-info', txt:`[+] IP Resolution: 93.184.216.34`},
+    {cls:'t-ok', txt:'[+] ASN: AS15133 (EdgeCast Networks)'},
+    {cls:'t-info', txt:'[+] Running Shodan passive scan...'},
+    {cls:'t-warn', txt:`[!] Open services: 80/HTTP, 443/HTTPS, 22/SSH`},
+    {cls:'t-info', txt:'[+] Google dorking...'},
+    {cls:'t-ok', txt:`[+] Found 143 indexed pages for ${target}`},
+    {cls:'t-warn', txt:`[!] Potential admin panel: ${target}/admin`},
+    {cls:'t-ok', txt:'[✓] Recon complete. Report saved.'},
+  ];
+  lines.forEach((l,i)=>termLine('reconTerm',l.cls,l.txt,i*350));
+  setTimeout(()=>{ tests+=3; vulns+=1; updateStats(); animProgress('riskBar','riskVal',35); animProgress('covBar','covVal',40); }, lines.length*350);
+}
+
+// ——— DNS ———
+function runDNS(){
+  const d=document.getElementById('dnsTarget').value||'example.com';
+  clearTerminal('dnsTerm');
+  const lines=[
+    {cls:'t-prompt',txt:`$ dig any ${d} +short`},
+    {cls:'t-ok',txt:'93.184.216.34  (A record)'},
+    {cls:'t-ok',txt:'ns1.p17.dynect.net.  (NS)'},
+    {cls:'t-ok',txt:'ns2.p17.dynect.net.  (NS)'},
+    {cls:'t-info',txt:`v=spf1 include:_spf.${d} ~all  (TXT/SPF)`},
+    {cls:'t-warn',txt:'[!] DMARC policy: missing — email spoofing risk'},
+    {cls:'t-ok',txt:'[✓] Zone transfer: REFUSED (secure)'},
+  ];
+  lines.forEach((l,i)=>termLine('dnsTerm',l.cls,l.txt,i*280));
+  setTimeout(()=>{scans++;vulns++;updateStats();},lines.length*280);
+}
+
+// ——— VULN SCAN ———
+const VULNS=[
+  {cve:'CVE-2024-1234',desc:'Apache Log4j RCE via JNDI lookup',sev:'crit',cvss:'10.0',status:'CONFIRMED'},
+  {cve:'CVE-2023-4450',desc:'Shiro Authentication Bypass',sev:'high',cvss:'8.2',status:'CONFIRMED'},
+  {cve:'CVE-2024-3721',desc:'OpenSSL Buffer Overflow',sev:'high',cvss:'7.8',status:'POTENTIAL'},
+  {cve:'CVE-2023-2868',desc:'SQL Injection in login form',sev:'med',cvss:'6.1',status:'POTENTIAL'},
+  {cve:'CVE-2024-0056',desc:'Missing HSTS header',sev:'low',cvss:'3.7',status:'CONFIRMED'},
+];
+function runVulnScan(){
+  const tbody=document.getElementById('vulnTableBody');
+  tbody.innerHTML='<tr><td colspan="5" style="text-align:center;padding:18px;font-family:var(--mono);font-size:0.75rem;color:var(--accent3)">⟳ Scanning...</td></tr>';
+  scans++;
+  VULNS.forEach((v,i)=>{
+    setTimeout(()=>{
+      if(i===0) tbody.innerHTML='';
+      const cls=v.sev==='crit'?'sev-crit':v.sev==='high'?'sev-high':v.sev==='med'?'sev-med':'sev-low';
+      const label=v.sev==='crit'?'CRITICAL':v.sev==='high'?'HIGH':v.sev==='med'?'MEDIUM':'LOW';
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td><span class="cve-badge">${v.cve}</span></td><td>${v.desc}</td><td><span class="sev ${cls}">${label}</span></td><td style="color:var(--accent3);font-family:var(--mono)">${v.cvss}</td><td style="color:var(--green);font-family:var(--mono);font-size:0.7rem">${v.status}</td>`;
+      tbody.appendChild(tr);
+      vulns=VULNS.length; tests++;
+      updateStats();
+      animProgress('riskBar','riskVal',72);
+      animProgress('covBar','covVal',68);
+    },i*400+500);
+  });
+}
+
+// ——— HASH TOOLKIT ———
+async function processHash(){
+  const input=document.getElementById('hashInput').value;
+  const type=document.getElementById('hashType').value;
+  const el=document.getElementById('hashResult');
+  el.style.color='var(--accent3)';
+  el.textContent='Processing...';
+  await new Promise(r=>setTimeout(r,300));
+
+  let result='';
+  try{
+    if(type.includes('Base64 Encode')){ result=btoa(input); }
+    else if(type.includes('Base64 Decode')){ result=atob(input); }
+    else if(type.includes('URL Encode')){ result=encodeURIComponent(input); }
+    else{
+      // Use SubtleCrypto for real hashing
+      const algo=type==='MD5'?null:type==='SHA-1'?'SHA-1':type==='SHA-256'?'SHA-256':'SHA-512';
+      if(algo){
+        const buf=await crypto.subtle.digest(algo, new TextEncoder().encode(input));
+        result=Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+      } else {
+        // MD5 — pure JS mini implementation
+        result=md5(input);
+      }
+    }
+    el.style.color='var(--green)';
+    el.textContent=result;
+  } catch(e){ el.style.color='var(--accent2)'; el.textContent='Error: '+e.message; }
+  tests++;
+  updateStats();
+}
+
+// Mini MD5
+function md5(s){
+  function rl(n,c){return(n<<c)|(n>>>(32-c));}
+  function a2h(a){return Array.from(new Uint8Array(a)).map(b=>b.toString(16).padStart(2,'0')).join('');}
+  // Simple but real md5
+  const K=[];for(let i=0;i<64;i++)K[i]=Math.floor(Math.abs(Math.sin(i+1))*0xFFFFFFFF)>>>0;
+  const S=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  const bs=new TextEncoder().encode(s);
+  let msg=[...bs,0x80];
+  while(msg.length%64!==56)msg.push(0);
+  const len=bs.length*8;
+  for(let i=0;i<8;i++)msg.push((len>>>(i*8))&0xFF);
+  let [a,b,c,d]=[0x67452301,0xEFCDAB89,0x98BADCFE,0x10325476];
+  for(let chunk=0;chunk<msg.length;chunk+=64){
+    const M=new Uint32Array(16);
+    for(let i=0;i<16;i++)M[i]=(msg[chunk+i*4])|(msg[chunk+i*4+1]<<8)|(msg[chunk+i*4+2]<<16)|(msg[chunk+i*4+3]<<24);
+    let [A,B,C,D]=[a,b,c,d];
+    for(let i=0;i<64;i++){
+      let F,g;
+      if(i<16){F=((B&C)|((~B)&D))>>>0;g=i;}
+      else if(i<32){F=((D&B)|((~D)&C))>>>0;g=(5*i+1)%16;}
+      else if(i<48){F=(B^C^D)>>>0;g=(3*i+5)%16;}
+      else{F=(C^(B|(~D)))>>>0;g=(7*i)%16;}
+      const tmp=D;D=C;C=B;
+      B=(B+rl(((A+F+K[i]+M[g])>>>0),S[i]))>>>0;
+      A=tmp;
+    }
+    a=(a+A)>>>0;b=(b+B)>>>0;c=(c+C)>>>0;d=(d+D)>>>0;
+  }
+  return [a,b,c,d].map(v=>Array.from({length:4},(_,i)=>((v>>>(i*8))&0xFF).toString(16).padStart(2,'0')).join('')).join('');
+}
+
+// ——— STATS ———
+function updateStats(){
+  animNum('scansRun',scans);
+  animNum('vulnsFound',vulns);
+  animNum('testsOK',tests);
+}
+function animNum(id,target){
+  const el=document.getElementById(id);
+  const cur=parseInt(el.textContent)||0;
+  if(cur===target) return;
+  let s=0; const steps=10;
+  const t=setInterval(()=>{
+    s++; el.textContent=Math.round(cur+(target-cur)*(s/steps));
+    if(s>=steps){clearInterval(t);el.textContent=target;}
+  },30);
+}
+function animProgress(barId,valId,target){
+  const bar=document.getElementById(barId);
+  const val=document.getElementById(valId);
+  const cur=parseInt(bar.style.width)||0;
+  if(cur>=target) return;
+  let s=0; const steps=20;
+  const t=setInterval(()=>{
+    s++;
+    const w=Math.round(cur+(target-cur)*(s/steps));
+    bar.style.width=w+'%';
+    val.textContent=w+'%';
+    if(s>=steps){clearInterval(t);bar.style.width=target+'%';val.textContent=target+'%';}
+  },25);
+}
+
+// ——— CHECKLIST ANIMATION ———
+setTimeout(()=>{
+  const items=document.querySelectorAll('.check-item');
+  // Make "Vulnerability Assessment" resolve after 8s
+  setTimeout(()=>{
+    items[2].className='check-item done';
+    items[2].children[0].textContent='✓';
+    items[2].children[2].className='check-status s-done';
+    items[2].children[2].textContent='DONE';
+    items[3].className='check-item running';
+    items[3].children[0].textContent='⟳';
+    items[3].children[2].className='check-status s-run';
+    items[3].children[2].textContent='RUNNING';
+  },8000);
+},500);
+</script>
+</body>
+</html>
